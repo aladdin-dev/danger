@@ -19,6 +19,8 @@ function settings(overrides: Partial<GameSettings> = {}): GameSettings {
 interface Harness {
   clock: FakeClock;
   engine: DangerEngine;
+  signalStarts: number[];
+  signalStops: number[];
   warnings: Array<{ kind: string; extra: boolean; at: number }>;
   dangerStarts: Array<{ kind: string; at: number }>;
   joined: Array<{ kind: string; addedMs: number; at: number }>;
@@ -36,6 +38,8 @@ function harness(
   const h: Harness = {
     clock,
     engine: null as unknown as DangerEngine,
+    signalStarts: [],
+    signalStops: [],
     warnings: [],
     dangerStarts: [],
     joined: [],
@@ -45,6 +49,8 @@ function harness(
   };
 
   const callbacks: EngineCallbacks = {
+    onSignalStart: () => h.signalStarts.push(clock.now()),
+    onSignalStop: () => h.signalStops.push(clock.now()),
     onWarning: (kind, extra) => h.warnings.push({ kind, extra, at: clock.now() }),
     onDangerStarted: (kind) => h.dangerStarts.push({ kind, at: clock.now() }),
     onHazardJoined: (kind, addedMs) =>
@@ -78,10 +84,25 @@ describe('DangerEngine: одиночная опасность', () => {
     expect(snap.status).toBe('calm');
     expect(snap.hazards).toEqual([]);
     expect(snap.sessionStartedAt).toBe(0);
+    expect(snap.signalActive).toBe(false);
+    expect(snap.nextSignalAt).toBe(28_000);
+    expect(h.signalStarts).toEqual([]);
     // 20 + 0.5 × (40 − 20) = 30 секунд.
     expect(snap.nextHazardAt).toBe(30_000);
 
-    h.clock.advance(29_999);
+    h.clock.advance(27_999);
+    expect(h.signalStarts).toEqual([]);
+    expect(h.engine.getSnapshot().signalActive).toBe(false);
+
+    h.clock.advance(1);
+    expect(h.signalStarts).toEqual([28_000]);
+    snap = h.engine.getSnapshot();
+    expect(snap.status).toBe('calm');
+    expect(snap.signalActive).toBe(true);
+    expect(snap.nextSignalAt).toBeNull();
+    expect(h.warnings).toHaveLength(0);
+
+    h.clock.advance(1_999);
     expect(h.engine.getSnapshot().status).toBe('calm');
     expect(h.warnings).toHaveLength(0);
 
@@ -92,6 +113,7 @@ describe('DangerEngine: одиночная опасность', () => {
       { kind: 'lava', state: 'warning', warningEndsAt: 35_000 },
     ]);
     expect(snap.nextHazardAt).toBeNull();
+    expect(snap.signalActive).toBe(true);
     expect(h.warnings).toEqual([{ kind: 'lava', extra: false, at: 30_000 }]);
   });
 
@@ -138,8 +160,12 @@ describe('DangerEngine: одиночная опасность', () => {
     expect(snap.hazards).toEqual([]);
     expect(snap.lastCleared).toEqual({ kinds: ['lava'], at: 55_000 });
     expect(h.cleared).toEqual([{ kinds: ['lava'], at: 55_000 }]);
+    expect(h.signalStarts).toEqual([28_000]);
+    expect(h.signalStops).toEqual([55_000]);
+    expect(snap.signalActive).toBe(false);
     // Следующая пауза 20 + 0.25 × 20 = 25 секунд — уже после отбоя.
     expect(snap.nextHazardAt).toBe(80_000);
+    expect(snap.nextSignalAt).toBe(78_000);
   });
 
   it('поддерживает сценарий с камнями и его отдельную длительность', () => {
@@ -162,6 +188,8 @@ describe('DangerEngine: одиночная опасность', () => {
     expect(snap.status).toBe('calm');
     expect(h.reminders).toEqual([18_000, 21_000, 24_000]);
     expect(h.cleared).toEqual([{ kinds: ['rocks'], at: 27_000 }]);
+    expect(h.signalStarts).toEqual([8_000]);
+    expect(h.signalStops).toEqual([27_000]);
   });
 
   it('после отбоя снова ждёт случайную паузу и может начать следующую опасность', () => {
@@ -172,17 +200,23 @@ describe('DangerEngine: одиночная опасность', () => {
     h.clock.advance(20_000 + 5_000 + 20_000);
     expect(h.engine.getSnapshot().status).toBe('calm');
     expect(h.cleared).toHaveLength(1);
+    expect(h.signalStarts).toEqual([18_000]);
+    expect(h.signalStops).toEqual([45_000]);
 
     // 20 + 0.5 × 20 = 30 секунд после отбоя.
     expect(h.engine.getSnapshot().nextHazardAt).toBe(75_000);
+    expect(h.engine.getSnapshot().nextSignalAt).toBe(73_000);
     h.clock.advance(29_999);
     expect(h.engine.getSnapshot().status).toBe('calm');
+    expect(h.engine.getSnapshot().signalActive).toBe(true);
     h.clock.advance(1);
 
     const snap = h.engine.getSnapshot();
     expect(snap.status).toBe('warning');
     expect(snap.hazards[0].kind).toBe('rocks');
     expect(snap.lastCleared).toBeNull();
+    expect(h.signalStarts).toEqual([18_000, 73_000]);
+    expect(h.signalStops).toEqual([45_000]);
     expect(h.warnings).toHaveLength(2);
   });
 });
@@ -245,6 +279,9 @@ describe('DangerEngine: пересечение опасностей', () => {
     ]);
     expect(snap.lastAdded).toEqual({ kind: 'rocks', addedMs: 15_000, at: 38_125 });
     expect(snap.nextReminderAt).toBe(41_125);
+    expect(snap.signalActive).toBe(true);
+    expect(h.signalStarts).toEqual([18_000]);
+    expect(h.signalStops).toEqual([]);
 
     // Пока звучит предупреждение второй опасности, напоминания «Опасность!»
     // не перебивают его. После присоединения ритм 3 секунды возобновляется.
@@ -255,6 +292,7 @@ describe('DangerEngine: пересечение опасностей', () => {
       41_125, 44_125, 47_125, 50_125, 53_125, 56_125,
     ]);
     expect(h.engine.getSnapshot().status).toBe('danger');
+    expect(h.engine.getSnapshot().signalActive).toBe(true);
 
     // Первая опасность уже превысила бы исходные 20 секунд, но общий таймер
     // продлён второй опасностью: отбой только в 60 секунд.
@@ -270,6 +308,10 @@ describe('DangerEngine: пересечение опасностей', () => {
     expect(h.cleared).toEqual([{ kinds: ['lava', 'rocks'], at: 60_000 }]);
     expect(h.reminders.at(-1)).toBe(59_125);
     expect(h.reminders).toHaveLength(9);
+    // Один и тот же сигнал прошёл через обе опасности и выключился в общий отбой.
+    expect(h.signalStarts).toEqual([18_000]);
+    expect(h.signalStops).toEqual([60_000]);
+    expect(snap.signalActive).toBe(false);
   });
 
   it('не добавляет вторую опасность, если вероятность наложения равна нулю', () => {
@@ -316,19 +358,159 @@ describe('DangerEngine: пересечение опасностей', () => {
 
     h.clock.advance(60_000);
     const eventsAtClear = {
+      signalStarts: h.signalStarts.length,
+      signalStops: h.signalStops.length,
       reminders: h.reminders.length,
       warnings: h.warnings.length,
       dangerStarts: h.dangerStarts.length,
       joined: h.joined.length,
     };
 
-    // Даже спустя много времени без нового отсчёта от старта не остаётся
-    // «хвостов» отменённых опасностей; идёт только новая случайная пауза.
-    h.clock.advance(19_999);
+    // Сразу после отбоя не остаётся «хвостов» отменённых опасностей: идёт
+    // только новая случайная пауза, а сигнал молчит до отдельного лид-ина.
+    h.clock.advance(17_999);
     expect(h.reminders.length).toBe(eventsAtClear.reminders);
     expect(h.warnings.length).toBe(eventsAtClear.warnings);
     expect(h.joined.length).toBe(eventsAtClear.joined);
+    expect(h.signalStarts.length).toBe(eventsAtClear.signalStarts);
+    expect(h.signalStops.length).toBe(eventsAtClear.signalStops);
+    expect(h.engine.getSnapshot().signalActive).toBe(false);
     expect(h.engine.getSnapshot().status).toBe('calm');
+
+    // В 78 000 с (за 2 секунды до следующей возможной опасности в 80 000 с)
+    // начинается уже новый, отдельный лид-ин сигнала.
+    h.clock.advance(1);
+    expect(h.signalStarts.length).toBe(eventsAtClear.signalStarts + 1);
+    expect(h.signalStops.length).toBe(eventsAtClear.signalStops);
+    expect(h.reminders.length).toBe(eventsAtClear.reminders);
+    expect(h.warnings.length).toBe(eventsAtClear.warnings);
+    expect(h.joined.length).toBe(eventsAtClear.joined);
+    expect(h.engine.getSnapshot().signalActive).toBe(true);
+    expect(h.engine.getSnapshot().status).toBe('calm');
+  });
+});
+
+describe('DangerEngine: звуковой сигнал', () => {
+  it('включается ровно за 2 секунды до предупреждения, звучит всю опасность и выключается в отбой', () => {
+    const h = harness([0.5, 0, 0.5]);
+    h.engine.start(settings({ lavaDurationSec: 10, overlapChancePercent: 0 }));
+
+    let snap = h.engine.getSnapshot();
+    expect(snap.nextHazardAt).toBe(30_000);
+    expect(snap.nextSignalAt).toBe(28_000);
+    expect(snap.signalActive).toBe(false);
+
+    h.clock.advance(28_000);
+    snap = h.engine.getSnapshot();
+    expect(h.signalStarts).toEqual([28_000]);
+    expect(snap.status).toBe('calm');
+    expect(snap.signalActive).toBe(true);
+    expect(snap.nextSignalAt).toBeNull();
+    expect(h.warnings).toEqual([]);
+
+    h.clock.advance(2_000);
+    expect(h.warnings).toEqual([{ kind: 'lava', extra: false, at: 30_000 }]);
+    expect(h.engine.getSnapshot().status).toBe('warning');
+    expect(h.signalStops).toEqual([]);
+
+    h.clock.advance(5_000);
+    expect(h.engine.getSnapshot().status).toBe('danger');
+    expect(h.engine.getSnapshot().signalActive).toBe(true);
+    expect(h.signalStarts).toEqual([28_000]);
+
+    h.clock.advance(10_000);
+    snap = h.engine.getSnapshot();
+    expect(snap.status).toBe('calm');
+    expect(snap.signalActive).toBe(false);
+    expect(snap.lastCleared).toEqual({ kinds: ['lava'], at: 45_000 });
+    expect(h.signalStarts).toEqual([28_000]);
+    expect(h.signalStops).toEqual([45_000]);
+    // Следующая пауза 30 с: сигнал снова включится за 2 с до нового предупреждения.
+    expect(snap.nextHazardAt).toBe(75_000);
+    expect(snap.nextSignalAt).toBe(73_000);
+
+    h.clock.advance(27_999);
+    expect(h.signalStarts).toEqual([28_000]);
+    expect(h.engine.getSnapshot().signalActive).toBe(false);
+    h.clock.advance(1);
+    expect(h.signalStarts).toEqual([28_000, 73_000]);
+    expect(h.engine.getSnapshot().status).toBe('calm');
+    expect(h.engine.getSnapshot().signalActive).toBe(true);
+    expect(h.warnings).toHaveLength(1);
+  });
+
+  it('не перезапускает сигнал при наложении и не выключает его раньше общего отбоя', () => {
+    const h = harness([0, 0, 0.99, 0.5]);
+    h.engine.start(
+      settings({
+        intervalMinSec: 20,
+        intervalMaxSec: 20,
+        lavaDurationSec: 20,
+        rocksDurationSec: 15,
+        overlapChancePercent: 100,
+      }),
+    );
+
+    h.clock.advance(18_000);
+    expect(h.signalStarts).toEqual([18_000]);
+    expect(h.engine.getSnapshot().signalActive).toBe(true);
+
+    h.clock.advance(2_000); // 20 000 — первое предупреждение
+    expect(h.engine.getSnapshot().status).toBe('warning');
+    expect(h.signalStarts).toEqual([18_000]);
+    expect(h.signalStops).toEqual([]);
+
+    h.clock.advance(5_000); // 25 000 — лава активна
+    expect(h.engine.getSnapshot().status).toBe('danger');
+    expect(h.signalStops).toEqual([]);
+
+    h.clock.advance(8_125); // 33 125 — предупреждение о камнях
+    expect(h.warnings[1]).toMatchObject({ kind: 'rocks', extra: true });
+    expect(h.signalStarts).toEqual([18_000]);
+    expect(h.signalStops).toEqual([]);
+
+    h.clock.advance(5_000); // 38 125 — камни присоединились
+    expect(h.joined).toHaveLength(1);
+    expect(h.signalStarts).toEqual([18_000]);
+    expect(h.signalStops).toEqual([]);
+    expect(h.engine.getSnapshot().signalActive).toBe(true);
+
+    h.clock.advance(21_000); // 59 125 — опасность всё ещё идёт
+    expect(h.engine.getSnapshot().status).toBe('danger');
+    expect(h.engine.getSnapshot().signalActive).toBe(true);
+    expect(h.signalStops).toEqual([]);
+    expect(h.cleared).toEqual([]);
+
+    h.clock.advance(875); // 60 000 — общий отбой
+    expect(h.cleared).toEqual([{ kinds: ['lava', 'rocks'], at: 60_000 }]);
+    expect(h.signalStarts).toEqual([18_000]);
+    expect(h.signalStops).toEqual([60_000]);
+    expect(h.engine.getSnapshot().signalActive).toBe(false);
+  });
+
+  it('останавливает сигнал при завершении игры, в том числе в двухсекундной паузе перед предупреждением', () => {
+    const h = harness([0.5, 0, 0.25]);
+    h.engine.start(settings());
+
+    h.clock.advance(28_000);
+    expect(h.signalStarts).toEqual([28_000]);
+    expect(h.engine.getSnapshot().signalActive).toBe(true);
+    h.clock.advance(1_000);
+    expect(h.warnings).toEqual([]);
+
+    h.engine.stop();
+    const snap = h.engine.getSnapshot();
+    expect(snap.status).toBe('stopped');
+    expect(snap.signalActive).toBe(false);
+    expect(snap.nextSignalAt).toBeNull();
+    expect(h.signalStops).toEqual([29_000]);
+    expect(h.stopped).toEqual([29_000]);
+    expect(h.warnings).toEqual([]);
+
+    h.clock.advance(1_000_000);
+    expect(h.signalStarts).toEqual([28_000]);
+    expect(h.signalStops).toEqual([29_000]);
+    expect(h.warnings).toEqual([]);
   });
 });
 
@@ -339,13 +521,20 @@ describe('DangerEngine: управление сессией', () => {
 
     h.clock.advance(30_000 + 5_000 + 3_000);
     expect(h.engine.getSnapshot().status).toBe('danger');
+    expect(h.engine.getSnapshot().signalActive).toBe(true);
     h.engine.stop();
 
     expect(h.engine.getSnapshot().status).toBe('stopped');
+    expect(h.engine.getSnapshot().signalActive).toBe(false);
+    expect(h.engine.getSnapshot().nextSignalAt).toBeNull();
+    expect(h.signalStarts).toEqual([28_000]);
+    expect(h.signalStops).toEqual([38_000]);
     expect(h.stopped).toEqual([38_000]);
     expect(h.clock.pendingCount()).toBe(0);
 
     const afterStop = JSON.stringify({
+      signalStarts: h.signalStarts,
+      signalStops: h.signalStops,
       warnings: h.warnings,
       reminders: h.reminders,
       cleared: h.cleared,
@@ -354,6 +543,8 @@ describe('DangerEngine: управление сессией', () => {
     h.clock.advance(1_000_000);
     expect(
       JSON.stringify({
+        signalStarts: h.signalStarts,
+        signalStops: h.signalStops,
         warnings: h.warnings,
         reminders: h.reminders,
         cleared: h.cleared,

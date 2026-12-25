@@ -18,6 +18,7 @@ export interface DebugState {
   log: DebugLogEntry[];
   voiceSpeaking: boolean;
   voiceLoaded: boolean;
+  signalPlaying: boolean;
   starting: boolean;
 }
 
@@ -113,6 +114,17 @@ export function voiceCues(log: DebugLogEntry[]): Array<{ clip: string; at: numbe
       at: entry.at,
       text: entry.text,
     }));
+}
+
+export function signalEvents(log: DebugLogEntry[]): { starts: number[]; stops: number[] } {
+  return {
+    starts: log
+      .filter((entry) => entry.type === 'signal-start')
+      .map((entry) => entry.at),
+    stops: log
+      .filter((entry) => entry.type === 'signal-stop')
+      .map((entry) => entry.at),
+  };
 }
 
 /** Проверяет, что интервал между метками близок к ожидаемому (допуск на таймеры). */

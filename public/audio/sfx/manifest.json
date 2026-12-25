@@ -1,0 +1,19 @@
+{
+  "name": "Игрушечный зумер",
+  "file": "toy-buzzer.wav",
+  "synthesized": true,
+  "loop": true,
+  "durationSec": 1.6,
+  "sampleRate": 44100,
+  "channels": 1,
+  "format": "WAV, PCM 16-bit, mono",
+  "notesHz": [392.0, 587.33],
+  "pattern": "G4, D5, G4, D5; длительность ноты 0.34 с, шаг 0.4 с, лёгкий разгон в начале ноты",
+  "aWeightedRmsDb": -20.5,
+  "peakDb": -12.64,
+  "leadInMsBeforeWarning": 2000,
+  "duckGainUnderVoice": 0.5,
+  "duckDepthDb": 6.02,
+  "source": "sound-options/generate_previews.py — выбранный вариант 2",
+  "sha256": "2247dfe038f1318390f5dfff2abe2c9cbb242949cfd2d775e9e374bd095ed49b"
+}

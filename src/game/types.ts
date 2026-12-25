@@ -46,6 +46,10 @@ export interface Snapshot {
   settings: GameSettings | null;
   /** Когда наступит следующая опасность (только в спокойном состоянии). */
   nextHazardAt: number | null;
+  /** Звучит ли сейчас общий звуковой сигнал (за 2 с до предупреждения и до отбоя). */
+  signalActive: boolean;
+  /** Когда включится сигнал перед следующей опасностью (если ещё не включён). */
+  nextSignalAt: number | null;
   /** Ближайшее голосовое «Опасность!» (только в состоянии danger). */
   nextReminderAt: number | null;
   /** Общий дедлайн опасностей. Может увеличиться, когда присоединяется вторая. */
@@ -59,6 +63,10 @@ export interface Snapshot {
 }
 
 export interface EngineCallbacks {
+  /** Сигнал включается за 2 секунды до первого предупреждения текущей волны. */
+  onSignalStart?: () => void;
+  /** Сигнал выключается в момент общего отбоя (или остановки игры). */
+  onSignalStop?: () => void;
   onWarning?: (kind: HazardKind, extra: boolean) => void;
   onDangerStarted?: (kind: HazardKind) => void;
   onHazardJoined?: (kind: HazardKind, addedMs: number) => void;
@@ -76,6 +84,8 @@ export interface EngineDeps {
 
 /** Постоянные правила игры, заданные сценарием. */
 export const TIMING = {
+  /** За сколько до предупреждения включается звуковой сигнал. */
+  signalLeadMs: 2_000,
   /** «…через пять, четыре, три, два, один» */
   countdownMs: 5_000,
   /** «Опасность!» повторяется с этим интервалом. */

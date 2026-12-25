@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Выбор сигнала — «Пол — это лава!»</title>
+  <style>
+    :root {
+      --ink: #143c31;
+      --ink-soft: #345d4f;
+      --cream: #fffaf0;
+      --paper: #fffdf7;
+      --green: #43ca98;
+      --lime: #b6e982;
+      --yellow: #ffe071;
+      --coral: #f16a47;
+      --line: #17372e;
+      --shadow: rgba(14, 52, 39, .16);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 90% 10%, rgba(255, 245, 172, .5), transparent 24rem),
+        linear-gradient(145deg, #43ca98 0%, #82df91 54%, #c1eb85 100%);
+      font-family: "Nunito", "Segoe UI", Tahoma, sans-serif;
+      font-size: 16px;
+      font-weight: 600;
+      line-height: 1.45;
+    }
+    .wrap { width: min(1120px, calc(100% - 32px)); margin: 0 auto; }
+    .hero {
+      padding: 42px 0 30px;
+      color: #fff8e9;
+      background:
+        radial-gradient(circle at 86% 0%, rgba(255, 217, 90, .2), transparent 22rem),
+        linear-gradient(125deg, #143c31 0%, #194a3a 58%, #1f5942 100%);
+      border-bottom: 4px solid #0e2c23;
+    }
+    .kicker {
+      display: inline-block;
+      margin: 0 0 12px;
+      padding: 6px 12px;
+      border: 1px solid rgba(255, 248, 233, .28);
+      border-radius: 999px;
+      color: #ffe071;
+      background: rgba(10, 35, 26, .32);
+      font-size: .78rem;
+      font-weight: 800;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    h1 {
+      max-width: 850px;
+      margin: 0 0 12px;
+      font-family: "Arial Rounded MT Bold", "Nunito", "Segoe UI", sans-serif;
+      font-size: clamp(2rem, 5vw, 3.4rem);
+      font-weight: 800;
+      line-height: 1.05;
+      letter-spacing: -.035em;
+      text-wrap: balance;
+    }
+    .lead {
+      max-width: 770px;
+      margin: 0 0 24px;
+      color: #e6f2e6;
+      font-size: clamp(1rem, 1.4vw, 1.12rem);
+      font-weight: 600;
+    }
+    .lead strong { color: #fff; }
+    .timeline {
+      display: grid;
+      grid-template-columns: 1.1fr 1.35fr 1.45fr 1.1fr;
+      gap: 8px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .timeline li {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+      padding: 12px 14px 13px;
+      border: 1.5px solid rgba(255, 248, 233, .22);
+      border-radius: 16px;
+      background: rgba(255, 255, 255, .07);
+      color: #ecf7ea;
+      font-size: .83rem;
+      line-height: 1.3;
+    }
+    .timeline b {
+      color: #ffe071;
+      font-family: "Arial Rounded MT Bold", "Nunito", "Segoe UI", sans-serif;
+      font-size: 1rem;
+      font-weight: 800;
+    }
+    .timeline small { color: #cfe7d8; font-size: .76rem; }
+    .timeline .is-warn { background: rgba(255, 224, 113, .13); border-color: rgba(255, 224, 113, .48); }
+    .timeline .is-danger { background: rgba(241, 106, 71, .21); border-color: rgba(255, 161, 134, .55); }
+    .timeline .is-danger b { color: #ffd4c4; }
+    main { padding: 28px 0 40px; }
+    .hint {
+      margin: 0 0 22px;
+      padding: 13px 16px;
+      border: 2px solid rgba(23, 55, 46, .2);
+      border-radius: 16px;
+      background: rgba(255, 250, 240, .74);
+      font-size: .92rem;
+      font-weight: 650;
+    }
+    .hint b { color: #143c31; }
+    .options {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+      align-items: start;
+    }
+    .card {
+      position: relative;
+      padding: 22px;
+      border: 2.5px solid var(--line);
+      border-radius: 26px;
+      color: var(--ink);
+      background: var(--cream);
+      box-shadow: 0 7px 0 var(--shadow), 0 28px 45px -30px rgba(7, 48, 33, .55);
+    }
+    .card--pick {
+      border-color: #7c4a16;
+      background: #fff8e0;
+      box-shadow: 0 7px 0 rgba(102, 66, 21, .2), 0 28px 45px -30px rgba(7, 48, 33, .55);
+    }
+    .card__head { display: flex; align-items: flex-start; gap: 13px; }
+    .num {
+      display: inline-grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      flex: none;
+      border: 2px solid var(--line);
+      border-radius: 14px;
+      color: #fff8e9;
+      background: var(--ink);
+      font-family: "Arial Rounded MT Bold", "Nunito", "Segoe UI", sans-serif;
+      font-size: 1rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+    .card--pick .num { color: #17372e; background: var(--yellow); }
+    .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 5px; }
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      color: #4a695c;
+      background: #e6f2e4;
+      font-size: .68rem;
+      font-weight: 850;
+      line-height: 1.25;
+      letter-spacing: .045em;
+      text-transform: uppercase;
+    }
+    .badge--pick { color: #59350f; background: var(--yellow); }
+    h2 {
+      margin: 0 0 3px;
+      color: #173b30;
+      font-family: "Arial Rounded MT Bold", "Nunito", "Segoe UI", sans-serif;
+      font-size: 1.45rem;
+      font-weight: 800;
+      line-height: 1.12;
+      letter-spacing: -.02em;
+    }
+    .tagline { margin: 0; color: #76542d; font-size: .88rem; font-weight: 750; }
+    .desc { margin: 15px 0 11px; color: #36594c; font-size: .95rem; line-height: 1.5; }
+    .tech {
+      margin: 0 0 16px;
+      padding-top: 11px;
+      border-top: 2px dashed #d5dfcf;
+      color: #547165;
+      font-size: .77rem;
+      font-weight: 750;
+      line-height: 1.4;
+    }
+    .players { display: grid; gap: 10px; }
+    .player {
+      padding: 10px 11px 11px;
+      border: 2px solid #dee5d5;
+      border-radius: 16px;
+      background: var(--paper);
+    }
+    .player--mix { border-color: #e8cf95; background: #fffdf4; }
+    .player__head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 3px 10px;
+      margin-bottom: 6px;
+    }
+    .player__label { color: #254d40; font-size: .87rem; font-weight: 850; }
+    .player__meta { color: #5b776a; font-size: .72rem; font-weight: 700; line-height: 1.35; }
+    audio { display: block; width: 100%; height: 40px; }
+    .is-error { border-color: #b72d28; background: #fff2ed; }
+    .player__error { display: none; margin: 7px 0 0; color: #8d1f1b; font-size: .78rem; font-weight: 750; }
+    .is-error .player__error { display: block; }
+    .notes {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 24px;
+    }
+    .note {
+      padding: 17px 18px;
+      border: 2px solid rgba(23, 55, 46, .19);
+      border-radius: 20px;
+      background: rgba(255, 250, 240, .82);
+    }
+    .note h3 {
+      margin: 0 0 6px;
+      color: #173b30;
+      font-family: "Arial Rounded MT Bold", "Nunito", "Segoe UI", sans-serif;
+      font-size: 1rem;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+    .note p { margin: 0; color: #3e6053; font-size: .85rem; line-height: 1.5; }
+    .note p + p { margin-top: 7px; }
+    footer {
+      padding: 0 0 28px;
+      color: #234c3e;
+      font-size: .78rem;
+      font-weight: 650;
+      text-align: center;
+    }
+    @media (max-width: 900px) {
+      .options { grid-template-columns: 1fr; }
+      .notes { grid-template-columns: 1fr; }
+      .timeline { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 560px) {
+      .hero { padding: 28px 0 22px; }
+      .wrap { width: min(100% - 24px, 1120px); }
+      .timeline { grid-template-columns: 1fr; }
+      .card { padding: 17px 14px; border-radius: 22px; }
+      .num { width: 38px; height: 38px; border-radius: 12px; }
+      .card__head { gap: 10px; }
+      h2 { font-size: 1.3rem; }
+      .player__meta { flex-basis: 100%; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap">
+      <p class="kicker">Пол — это лава! · архив выбора звука</p>
+      <h1>Выбран «Игрушечный зумер» — вариант 2</h1>
+      <p class="lead">
+        Эта страница помогла выбрать звук для игры. <strong>Вариант 2 уже встроен в игру</strong>,
+        а остальные варианты оставлены здесь для сравнения. Каждый можно послушать отдельно и вместе с голосом Алисы.
+      </p>
+      <ol class="timeline" aria-label="Как будет звучать сигнал в игре">
+        <li><b>2 секунды</b><span>сигнал зовёт и привлекает внимание</span></li>
+        <li class="is-warn"><b>Предупреждение</b><span>Алиса говорит «через пять…»<br><small>сигнал звучит тише под голосом</small></span></li>
+        <li class="is-danger"><b>Опасность</b><span>сигнал продолжается<br><small>при наложении он всё ещё один</small></span></li>
+        <li><b>Отбой</b><span>Алиса говорит «Опасность миновала»<br><small>сигнал выключается</small></span></li>
+      </ol>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <p class="hint">
+      <b>Как слушать:</b> в игре звучит вариант 2 — «Игрушечный зумер». Начните с «Чистого сигнала» (10 секунд), затем включите «С голосом Алисы» — это демо-таймлайн:
+      2 секунды сигнала → предупреждение → опасность → отбой. В миксе сигнал автоматически приглушается примерно на 6 дБ,
+      когда говорит Алиса. Громкость превью можно менять обычным ползунком плеера.
+    </p>
+
+    <section class="options" aria-label="Варианты сигнала">
+      <article class="card">
+        <div class="card__head">
+          <span class="num" aria-hidden="true">01</span>
+          <div>
+            <div class="badges">
+              <span class="badge">колокольчики</span>
+            </div>
+            <h2>Тёплые колокольчики</h2>
+            <p class="tagline">Самый дружелюбный и «детский» вариант</p>
+          </div>
+        </div>
+        <p class="desc">
+          Мягкие колокольчики-маримба чередуют две ноты E5–G5. Похоже на добрый будильник или музыкальную шкатулку:
+          заметно, но не тревожно. Хорошо звучит в паузах между словами Алисы.
+        </p>
+        <p class="tech">E5 ↔ G5 · 2 удара в секунду · петля 2,0 с · только мягкие обертоны</p>
+        <div class="players">
+          <div class="player">
+            <div class="player__head">
+              <span class="player__label">Чистый сигнал</span>
+              <span class="player__meta">10 секунд</span>
+            </div>
+            <audio controls preload="metadata" src="signals/01_warm_chimes_signal.mp3" aria-label="Чистый сигнал: Тёплые колокольчики"></audio>
+            <p class="player__error">Не удалось загрузить этот файл. Откройте папку sound-options в браузере Chrome или Edge.</p>
+          </div>
+          <div class="player player--mix">
+            <div class="player__head">
+              <span class="player__label">С голосом Алисы</span>
+              <span class="player__meta">16,5 с · 2 с до слов → предупреждение → опасность → отбой</span>
+            </div>
+            <audio controls preload="metadata" src="previews/01_warm_chimes_with_alisa.mp3" aria-label="Тёплые колокольчики вместе с голосом Алисы"></audio>
+            <p class="player__error">Не удалось загрузить этот файл. Откройте папку sound-options в браузере Chrome или Edge.</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="card card--pick">
+        <div class="card__head">
+          <span class="num" aria-hidden="true">02</span>
+          <div>
+            <div class="badges">
+              <span class="badge badge--pick">Выбран для игры</span>
+              <span class="badge">зумер</span>
+              <span class="badge">игрушечный</span>
+            </div>
+            <h2>Игрушечный зумер</h2>
+            <p class="tagline">Бодрый «би-бип» из заводной игрушки</p>
+          </div>
+        </div>
+        <p class="desc">
+          Мягкий двухтоновый зумер G4–D5 с чуть заметным «разгоном» в начале ноты, как у игрушечного моторчика.
+          Слышно, что пора прятаться, но звук не злой и не резкий. Середина между сигналом и зумером.
+        </p>
+        <p class="tech">G4 ↔ D5 · 2,5 ноты в секунду · петля 1,6 с · 98% энергии — ниже 2 кГц</p>
+        <div class="players">
+          <div class="player">
+            <div class="player__head">
+              <span class="player__label">Чистый сигнал</span>
+              <span class="player__meta">10 секунд</span>
+            </div>
+            <audio controls preload="metadata" src="signals/02_toy_buzzer_signal.mp3" aria-label="Чистый сигнал: Игрушечный зумер"></audio>
+            <p class="player__error">Не удалось загрузить этот файл. Откройте папку sound-options в браузере Chrome или Edge.</p>
+          </div>
+          <div class="player player--mix">
+            <div class="player__head">
+              <span class="player__label">С голосом Алисы</span>
+              <span class="player__meta">16,5 с · сигнал приглушается под речью</span>
+            </div>
+            <audio controls preload="metadata" src="previews/02_toy_buzzer_with_alisa.mp3" aria-label="Игрушечный зумер вместе с голосом Алисы"></audio>
+            <p class="player__error">Не удалось загрузить этот файл. Откройте папку sound-options в браузере Chrome или Edge.</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card__head">
+          <span class="num" aria-hidden="true">03</span>
+          <div>
+            <div class="badges">
+              <span class="badge">сонар</span>
+              <span class="badge">с эхом</span>
+            </div>
+            <h2>Космический радар</h2>
+            <p class="tagline">Светлые «пинги» с мягким эхом</p>
+          </div>
+        </div>
+        <p class="desc">
+          Два чистых сонарных сигнала C5–G5 с затухающим эхом. Звучит как дружелюбный космический прибор:
+          любопытно, а не страшно. Паузы длиннее, поэтому сигнал звучит ненавязчивее остальных.
+        </p>
+        <p class="tech">C5 → G5 · два «пинга» и три эха · петля 2,4 с · без резких атак</p>
+        <div class="players">
+          <div class="player">
+            <div class="player__head">
+              <span class="player__label">Чистый сигнал</span>
+              <span class="player__meta">10 секунд</span>
+            </div>
+            <audio controls preload="metadata" src="signals/03_space_radar_signal.mp3" aria-label="Чистый сигнал: Космический радар"></audio>
+            <p class="player__error">Не удалось загрузить этот файл. Откройте папку sound-options в браузере Chrome или Edge.</p>
+          </div>
+          <div class="player player--mix">
+            <div class="player__head">
+              <span class="player__label">С голосом Алисы</span>
+              <span class="player__meta">16,5 с · сигнал приглушается под речью</span>
+            </div>
+            <audio controls preload="metadata" src="previews/03_space_radar_with_alisa.mp3" aria-label="Космический радар вместе с голосом Алисы"></audio>
+            <p class="player__error">Не удалось загрузить этот файл. Откройте папку sound-options в браузере Chrome или Edge.</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card__head">
+          <span class="num" aria-hidden="true">04</span>
+          <div>
+            <div class="badges">
+              <span class="badge">непрерывный</span>
+              <span class="badge">зумер</span>
+            </div>
+            <h2>Плавный зумер «Волна»</h2>
+            <p class="tagline">Непрерывное тёплое «у-уИ-у-уИ»</p>
+          </div>
+        </div>
+        <p class="desc">
+          Две низкие ноты C4–G4 плавно перетекают друг в друга без пауз. Мягкий, бархатный тембр:
+          это почти сирена, но в игрушечном регистре. Самый настойчивый из четырёх вариантов.
+        </p>
+        <p class="tech">C4 ↔ G4 · плавный переход 0,08 с · петля 1,6 с · без пауз и щелчков</p>
+        <div class="players">
+          <div class="player">
+            <div class="player__head">
+              <span class="player__label">Чистый сигнал</span>
+              <span class="player__meta">10 секунд</span>
+            </div>
+            <audio controls preload="metadata" src="signals/04_smooth_buzzer_signal.mp3" aria-label="Чистый сигнал: Плавный зумер Волна"></audio>
+            <p class="player__error">Не удалось загрузить этот файл. Откройте папку sound-options в браузере Chrome или Edge.</p>
+          </div>
+          <div class="player player--mix">
+            <div class="player__head">
+              <span class="player__label">С голосом Алисы</span>
+              <span class="player__meta">16,5 с · сигнал приглушается под речью</span>
+            </div>
+            <audio controls preload="metadata" src="previews/04_smooth_buzzer_with_alisa.mp3" aria-label="Плавный зумер Волна вместе с голосом Алисы"></audio>
+            <p class="player__error">Не удалось загрузить этот файл. Откройте папку sound-options в браузере Chrome или Edge.</p>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section class="notes" aria-label="Что важно знать">
+      <div class="note">
+        <h3>Почему это не страшно</h3>
+        <p>Все варианты синтезированы специально для игры: только мягкие атаки, низкие и средние частоты, без резких высоких пиков и без громких ударов.</p>
+        <p>Громкость всех четырёх сигналов выровнена по A-взвешенной громкости, чтобы выбор был честным.</p>
+      </div>
+      <div class="note">
+        <h3>Что будет в игре после выбора</h3>
+        <p>Сигнал начнётся за 2 секунды до предупреждения, будет звучать всё время опасности и выключится в момент отбоя.</p>
+        <p>При наложении опасностей сигнал остаётся одним и не перезапускается; он замолкает только после общего отбоя.</p>
+      </div>
+      <div class="note">
+        <h3>Что можно подстроить потом</h3>
+        <p>Темп, высоту, длину петли и громкость. Например, колокольчики можно сделать медленнее, а зумер — тише.</p>
+        <p>В демо с Алисой сигнал автоматически приглушается на 6 дБ под её голосом, чтобы не мешать слушать слова.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">Выбран вариант 2 · «Игрушечный зумер» уже звучит в игре · архив страницы выбора</div>
+  </footer>
+
+  <script>
+    // Удобно сравнивать: одновременно звучит только один плеер.
+    const players = [...document.querySelectorAll('audio')];
+    players.forEach((audio) => {
+      audio.addEventListener('play', () => {
+        players.forEach((other) => { if (other !== audio) other.pause(); });
+      });
+      audio.addEventListener('error', () => {
+        audio.closest('.player')?.classList.add('is-error');
+      });
+    });
+  </script>
+</body>
+</html>

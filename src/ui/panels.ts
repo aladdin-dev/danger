@@ -21,7 +21,7 @@ export function setupPanelMarkup(settings: GameSettings): string {
     <form id="settingsForm" class="settings-form" novalidate>
       <fieldset class="settings-group">
         <legend><span class="settings-step">1</span><span>Когда ждать опасность</span></legend>
-        <p class="settings-hint" id="intervalHint">Случайная пауза до первой опасности и после каждого отбоя. Сразу после старта она не начнётся.</p>
+        <p class="settings-hint" id="intervalHint">Случайная пауза до первой опасности и после каждого отбоя. Сразу после старта опасность не начнётся. Сигнал-зумер включается за 2 секунды до предупреждения.</p>
         <div class="range-fields">
           <div class="field">
             <label class="field__label" for="intervalMin">От</label>
@@ -80,7 +80,7 @@ export function setupPanelMarkup(settings: GameSettings): string {
         </div>
         <input id="overlapChance" data-setting="overlapChancePercent" name="overlapChancePercent" class="overlap-range" type="range" min="0" max="100" step="5" value="${chance}" style="--range-progress:${chance}%" aria-describedby="overlapHelp error-overlapChancePercent">
         <div class="overlap-scale" aria-hidden="true"><span>Никогда</span><span>Иногда</span><span>Всегда</span></div>
-        <p class="settings-hint settings-hint--overlap" id="overlapHelp">Вторая опасность добавит свои секунды к общей. Отбой прозвучит сразу для обеих.</p>
+        <p class="settings-hint settings-hint--overlap" id="overlapHelp">Вторая опасность добавит свои секунды к общей. Отбой и выключение сигнала — сразу для обеих.</p>
         <p class="field-error" id="error-overlapChancePercent" data-error-for="overlapChancePercent" hidden></p>
       </fieldset>
 
@@ -88,7 +88,7 @@ export function setupPanelMarkup(settings: GameSettings): string {
 
       <div class="panel__actions">
         <button id="testVoice" type="button" class="btn btn--ghost" data-action="test-voice">${speakerIcon()}<span>Проверить голос Алисы</span></button>
-        <p class="voice-status" id="setupVoiceStatus" role="status" aria-live="polite">Голос включится после нажатия «Начать игру».</p>
+        <p class="voice-status" id="setupVoiceStatus" role="status" aria-live="polite">Голос и сигнал включатся после нажатия «Начать игру».</p>
       </div>
       <button type="submit" class="sr-only" tabindex="-1" aria-hidden="true">Начать игру</button>
     </form>`;
@@ -106,7 +106,7 @@ export function sessionPanelMarkup(settings: GameSettings): string {
   return `
     <div class="session-live"><span class="session-live__dot"></span>Игра идёт</div>
     <h2 id="sessionTitle">Алиса на посту</h2>
-    <p class="session-lead">Слушай голос и поглядывай на цвет экрана: зелёный — можно играть, красный — пора прятаться.</p>
+    <p class="session-lead">Слушай сигнал и голос Алисы, поглядывай на цвет экрана: зелёный — можно играть, красный — пора прятаться.</p>
     <p class="wake-note" id="wakeNote" hidden>Экран не погаснет, пока идёт игра.</p>
     <div class="session-facts">
       <div class="fact">
@@ -118,6 +118,11 @@ export function sessionPanelMarkup(settings: GameSettings): string {
         <span class="fact__label">Пол — это лава</span>
         <span class="fact__value">${settings.lavaDurationSec} ${pluralSeconds(settings.lavaDurationSec)}</span>
         <span class="fact__hint">после 5 секунд на подготовку</span>
+      </div>
+      <div class="fact">
+        <span class="fact__label">Звуковой сигнал</span>
+        <span class="fact__value">Игрушечный зумер</span>
+        <span class="fact__hint">За 2 секунды до предупреждения. Звучит всю опасность и выключается при отбое. При наложении остаётся один.</span>
       </div>
       <div class="fact">
         <span class="fact__label">С неба сыпятся камни</span>

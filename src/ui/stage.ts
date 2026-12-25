@@ -71,7 +71,7 @@ function stoppedMarkup(settings: GameSettings): string {
             Голосовая игра для детей 3–7 лет
           </p>
           <h1 class="hero__title" id="startTitle">Пол — это<br /><span class="marker">лава!</span></h1>
-          <p class="hero__lead">Алиса неожиданно предупредит об опасности. Слушай голос, быстро прячься — и не трогай пол, пока всё не стихнет.</p>
+          <p class="hero__lead">Игрушечный зумер позовёт, а Алиса предупредит об опасности. Слушай сигнал и голос, быстро прячься — и не трогай пол, пока всё не стихнет.</p>
           <div class="hero__actions">
             <button id="startButton" type="button" class="btn btn--primary btn--xl" data-action="start">
               <span class="btn__spinner" aria-hidden="true"></span>
@@ -82,8 +82,9 @@ function stoppedMarkup(settings: GameSettings): string {
           </div>
           <p class="hero__error" id="startError" role="alert" hidden></p>
           <ul class="quick-facts" aria-label="Что важно знать">
+            <li class="quick-fact"><b>2 сек</b><span>сигнал-зумер перед предупреждением</span></li>
             <li class="quick-fact"><b>5 сек</b><span>на подготовку</span></li>
-            <li class="quick-fact"><b>3 сек</b><span>между сигналами «Опасность!»</span></li>
+            <li class="quick-fact"><b>3 сек</b><span>между напоминаниями «Опасность!»</span></li>
             <li class="quick-fact"><b>Алиса</b><span>подскажет голосом</span></li>
           </ul>
         </div>
@@ -122,7 +123,7 @@ function calmMarkup(snapshot: Snapshot, now: number): string {
             <p class="status-pill status-pill--safe"><span class="status-pill__dot"></span>Можно выдохнуть</p>
             <h1 class="hero__title hero__title--calm" id="calmTitle">Опасность <span class="marker marker--soft">миновала!</span></h1>
             <p class="hero__lead">${summary.lead}</p>
-            <p class="calm-note">Слушай Алису — следующая опасность уже ждёт своего часа.</p>
+            <p class="calm-note">Слушай сигнал и Алису — следующая опасность уже ждёт своего часа.</p>
             <div class="listen-callout">
               ${waveBars()}
               <span>Алиса на связи</span>
@@ -144,10 +145,10 @@ function calmMarkup(snapshot: Snapshot, now: number): string {
         <div class="hero__copy">
           <p class="status-pill status-pill--safe"><span class="status-pill__dot"></span>Сейчас безопасно</p>
           <h1 class="hero__title hero__title--calm" id="calmTitle">Всё <span class="marker">спокойно</span></h1>
-          <p class="hero__lead">Можно играть и веселиться. Но не расслабляйся: Алиса может заговорить в любую секунду!</p>
+          <p class="hero__lead">Можно играть и веселиться. Но не расслабляйся: скоро может прозвучать сигнал, а за ним — голос Алисы!</p>
           <div class="listen-callout">
             ${waveBars()}
-            <span>Слушай голос Алисы</span>
+            <span>Слушай сигнал и голос Алисы</span>
           </div>
         </div>
         <div class="hero__art" aria-hidden="true">

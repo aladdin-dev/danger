@@ -88,6 +88,8 @@ const voice = new VoiceService({
 const engine = new DangerEngine(
   {},
   {
+    onSignalStart: () => handleSignalStart(),
+    onSignalStop: () => handleSignalStop(),
     onWarning: (kind, extra) => handleWarning(kind, extra),
     onDangerStarted: (kind) => handleDangerStarted(kind),
     onHazardJoined: (kind, addedMs) => handleHazardJoined(kind, addedMs),
@@ -108,6 +110,16 @@ function announce(text: string): void {
 }
 
 // ───────────────────────────── Голосовые события ─────────────────────────────
+
+function handleSignalStart(): void {
+  logDebug('signal-start');
+  voice.startSignal();
+}
+
+function handleSignalStop(): void {
+  logDebug('signal-stop');
+  voice.stopSignal();
+}
 
 function handleWarning(kind: HazardKind, extra: boolean): void {
   const copy = HAZARD_COPY[kind];
@@ -209,7 +221,7 @@ function refreshVoicePill(): void {
 
   let label = 'Голос Алисы';
   if (voice.speaking) label = 'Алиса говорит';
-  else if (voiceBusy) label = 'Готовим голос…';
+  else if (voiceBusy) label = 'Готовим звук…';
   else if (voice.isLoaded) label = 'Голос Алисы готов';
 
   if (label === lastVoicePillText) return;
@@ -330,7 +342,7 @@ function setStartLoading(loading: boolean): void {
   button.disabled = loading || Object.keys(currentErrors).length > 0;
   button.setAttribute('aria-busy', loading ? 'true' : 'false');
   const label = button.querySelector<HTMLElement>('.btn__label');
-  if (label) label.textContent = loading ? 'Готовим голос…' : 'Начать игру';
+  if (label) label.textContent = loading ? 'Готовим звук…' : 'Начать игру';
 }
 
 function setSetupVoiceStatus(message: string, tone: 'idle' | 'loading' | 'speaking' | 'ok' | 'error'): void {
@@ -365,7 +377,7 @@ async function startGame(): Promise<void> {
   setFormDisabled(true);
   setStartLoading(true);
   refreshVoicePill();
-  setSetupVoiceStatus('Загружаем голос Алисы…', 'loading');
+  setSetupVoiceStatus('Загружаем голос и сигнал…', 'loading');
   logDebug('start-requested');
 
   try {
@@ -381,9 +393,9 @@ async function startGame(): Promise<void> {
   } catch (error) {
     logDebug('start-failed', { message: String(error) });
     showStartError(
-      'Не получилось включить голос Алисы. Проверьте, что звук устройства включён, и попробуйте ещё раз.',
+      'Не получилось включить голос и сигнал. Проверьте, что звук устройства включён, и попробуйте ещё раз.',
     );
-    setSetupVoiceStatus('Не удалось загрузить голос. Попробуйте ещё раз.', 'error');
+    setSetupVoiceStatus('Не удалось загрузить звук. Попробуйте ещё раз.', 'error');
   } finally {
     starting = false;
     voiceBusy = false;
@@ -611,6 +623,7 @@ function exposeDebugApi(): void {
       log: debugLog.map((entry) => ({ ...entry })),
       voiceSpeaking: voice.speaking,
       voiceLoaded: voice.isLoaded,
+      signalPlaying: voice.signalPlaying,
       starting,
     }),
   };
@@ -668,7 +681,10 @@ function init(): void {
   });
 
   refreshVoicePill();
-  setSetupVoiceStatus(setupStatusMessage || 'Голос включится после нажатия «Начать игру».', 'idle');
+  setSetupVoiceStatus(
+    setupStatusMessage || 'Голос и сигнал включатся после нажатия «Начать игру».',
+    'idle',
+  );
   applyFormErrors(validateSettings(uiSettings));
   voice.prewarm();
 

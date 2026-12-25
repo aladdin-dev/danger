@@ -53,6 +53,8 @@ function clampUnit(value: number): number {
  * Правила:
  *  - в спокойном состоянии следующая опасность наступает через случайное время
  *    из [intervalMinSec, intervalMaxSec]; первая — отсчитывается от старта;
+ *  - за 2 секунды до предупреждения включается общий звуковой сигнал. Он один
+ *    на всю тревогу (включая наложение) и выключается в момент отбоя;
  *  - после предупреждения длиной 5 секунд опасность активна ровно заданное время,
  *    а «Опасность!» звучит в начале и затем каждые 3 секунды;
  *  - иногда во время активной опасности добавляется вторая. Она тоже получает
@@ -68,6 +70,7 @@ export class DangerEngine {
   private settings: GameSettings | null = null;
   private wave: Wave | null = null;
   private nextHazardAt: number | null = null;
+  private signalActive = false;
   private lastAdded: Snapshot['lastAdded'] = null;
   private lastCleared: Snapshot['lastCleared'] = null;
   private sessionStartedAt: number | null = null;
@@ -101,6 +104,7 @@ export class DangerEngine {
     this.settings = cloneSettings(settings);
     this.running = true;
     this.wave = null;
+    this.signalActive = false;
     this.lastAdded = null;
     this.lastCleared = null;
     this.sessionStartedAt = now;
@@ -112,12 +116,15 @@ export class DangerEngine {
     if (!this.running) return;
 
     this.cancelTimers();
+    const signalWasActive = this.signalActive;
     this.running = false;
     this.wave = null;
     this.nextHazardAt = null;
+    this.signalActive = false;
     this.lastAdded = null;
     this.lastCleared = null;
     this.sessionStartedAt = null;
+    if (signalWasActive) this.callbacks.onSignalStop?.();
     this.callbacks.onStopped?.();
   }
 
@@ -180,6 +187,11 @@ export class DangerEngine {
       status,
       settings: this.settings ? cloneSettings(this.settings) : null,
       nextHazardAt: status === 'calm' ? this.nextHazardAt : null,
+      signalActive: this.signalActive,
+      nextSignalAt:
+        status === 'calm' && !this.signalActive && this.nextHazardAt !== null
+          ? this.nextHazardAt - TIMING.signalLeadMs
+          : null,
       nextReminderAt,
       endsAt,
       hazards,
@@ -219,6 +231,10 @@ export class DangerEngine {
 
     if (!this.wave) {
       if (this.nextHazardAt !== null) {
+        if (!this.signalActive) {
+          const signalAt = this.nextHazardAt - TIMING.signalLeadMs;
+          this.setTimer(signalAt - now, () => this.onSignalStart());
+        }
         this.setTimer(this.nextHazardAt - now, () => this.onNextHazard());
       }
       return;
@@ -250,6 +266,14 @@ export class DangerEngine {
 
   // ─────────────────────────── Переходы ───────────────────────────
 
+  private onSignalStart(): void {
+    if (!this.running || this.wave || this.signalActive || !this.settings) return;
+
+    this.signalActive = true;
+    this.callbacks.onSignalStart?.();
+    this.scheduleAll();
+  }
+
   private onNextHazard(): void {
     if (!this.running || this.wave || !this.settings) return;
 
@@ -257,6 +281,12 @@ export class DangerEngine {
     const kind: HazardKind = clampUnit(this.deps.random()) < 0.5 ? 'lava' : 'rocks';
 
     this.nextHazardAt = null;
+    if (!this.signalActive) {
+      // Страховка на случай, если таймер сигнала задержался или не успел
+      // сработать раньше таймера предупреждения.
+      this.signalActive = true;
+      this.callbacks.onSignalStart?.();
+    }
     this.lastCleared = null;
     this.lastAdded = null;
     this.wave = {
@@ -386,11 +416,15 @@ export class DangerEngine {
     const kinds: HazardKind[] = [wave.firstKind];
     if (wave.extra?.active) kinds.push(wave.extra.kind);
 
+    const signalWasActive = this.signalActive;
     this.wave = null;
+    this.signalActive = false;
     this.lastAdded = null;
     this.lastCleared = { kinds, at: now };
     this.nextHazardAt = now + this.pickDelayMs(this.settings);
 
+    // Сначала замолкает сигнал, затем звучит голосовой отбой.
+    if (signalWasActive) this.callbacks.onSignalStop?.();
     this.callbacks.onCleared?.(kinds);
     this.scheduleAll();
   }

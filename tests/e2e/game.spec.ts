@@ -8,6 +8,7 @@ import {
   normalizeText,
   readState,
   setOverlap,
+  signalEvents,
   startGame,
   useFixedRandom,
   voiceCues,
@@ -108,21 +109,22 @@ test('настройки проверяются, поясняют ошибки �
   expect(errors).toEqual([]);
 });
 
-test('кнопка «Проверить голос» загружает все реплики Алисы и произносит предупреждение', async ({
+test('кнопка «Проверить голос» загружает реплики Алисы и звуковой сигнал и произносит предупреждение', async ({
   page,
 }) => {
   const errors = collectErrors(page);
   const audioResponses: Array<{ url: string; status: number }> = [];
   page.on('response', (response) => {
-    if (response.url().includes('/audio/alisa/')) {
+    if (response.url().includes('/audio/')) {
       audioResponses.push({ url: response.url(), status: response.status() });
     }
   });
 
   await page.goto(GAME_URL, { waitUntil: 'networkidle' });
-  expect(audioResponses.length).toBeGreaterThanOrEqual(6);
+  expect(audioResponses.length).toBeGreaterThanOrEqual(7);
   expect(audioResponses.every((response) => response.status === 200)).toBe(true);
   for (const file of [
+    'toy-buzzer.wav',
     'lava-warning.wav',
     'rocks-warning.wav',
     'danger.wav',
@@ -173,16 +175,40 @@ test('сценарий 1: «Пол — это лава» — 5 секунд от
   const started = await readState(page);
   expect(started.snapshot.status).toBe('calm');
   expect(started.snapshot.hazards).toEqual([]);
+  expect(started.snapshot.signalActive).toBe(false);
+  expect(started.signalPlaying).toBe(false);
   expect(
     Math.round(started.snapshot.nextHazardAt! - started.snapshot.sessionStartedAt!),
   ).toBe(5_000);
+  expect(
+    Math.round(started.snapshot.nextSignalAt! - started.snapshot.sessionStartedAt!),
+  ).toBe(3_000);
   expect(started.now - started.snapshot.sessionStartedAt!).toBeLessThan(2_000);
   await expect(page.locator('#app')).toHaveAttribute('data-tone', 'safe');
   await expect(page.locator('#sessionTitle')).toHaveText('Алиса на посту');
   await expect(page.locator('#setupPanel')).toBeHidden();
   await expect(page.locator('#sessionPanel')).toBeVisible();
 
+  // За 2 секунды до предупреждения уже звучит сигнал, но экран ещё зелёный.
+  await page.waitForFunction(
+    () => {
+      const state = window.__lavaGame.getState();
+      return state.snapshot.signalActive && state.signalPlaying;
+    },
+    null,
+    { timeout: 4_500 },
+  );
+  const leadIn = await readState(page);
+  expect(leadIn.snapshot.status).toBe('calm');
+  expect(leadIn.snapshot.signalActive).toBe(true);
+  expect(leadIn.signalPlaying).toBe(true);
+  expect(leadIn.snapshot.hazards).toEqual([]);
+  await expect(page.locator('#app')).toHaveAttribute('data-tone', 'safe');
+
   await waitForStatus(page, 'warning', 9_000);
+  const warning = await readState(page);
+  expect(warning.snapshot.signalActive).toBe(true);
+  expect(warning.signalPlaying).toBe(true);
   await expect(page.locator('#app')).toHaveAttribute('data-tone', 'danger');
   await expect(page.locator('.alert-board--warning')).toBeVisible();
   expect(normalizeText(await page.locator('#alertTitle').innerText())).toBe(
@@ -201,6 +227,8 @@ test('сценарий 1: «Пол — это лава» — 5 секунд от
   expect(danger.snapshot.hazards).toHaveLength(1);
   expect(first).toMatchObject({ kind: 'lava', state: 'active', added: false });
   expect(Math.round(danger.snapshot.endsAt! - first.activatedAt!)).toBe(8_000);
+  expect(danger.snapshot.signalActive).toBe(true);
+  expect(danger.signalPlaying).toBe(true);
   expect(normalizeText(await page.locator('#alertTitle').innerText())).toBe(
     'Пол — это лава!',
   );
@@ -235,6 +263,16 @@ test('сценарий 1: «Пол — это лава» — 5 секунд от
   expectNear(cues[4].at - cues[1].at, 8_000);
   expectNear(cues[4].at - cleared.snapshot.lastCleared!.at, 0, 120);
 
+  const signal = signalEvents(cleared.log);
+  expect(signal.starts).toHaveLength(1);
+  expect(signal.stops).toHaveLength(1);
+  // Старт сигнала — ровно за 2 секунды до первых слов Алисы.
+  expectNear(cues[0].at - signal.starts[0], 2_000);
+  // Выключение сигнала совпадает с моментом отбоя.
+  expectNear(cues[4].at - signal.stops[0], 0, 120);
+  expect(cleared.snapshot.signalActive).toBe(false);
+  expect(cleared.signalPlaying).toBe(false);
+
   expect(errors).toEqual([]);
 });
 
@@ -262,6 +300,8 @@ test('сценарий 2: «С неба сыпятся камни» — отде
   expect(danger.snapshot.hazards).toHaveLength(1);
   expect(first).toMatchObject({ kind: 'rocks', state: 'active', added: false });
   expect(Math.round(danger.snapshot.endsAt! - first.activatedAt!)).toBe(8_000);
+  expect(danger.snapshot.signalActive).toBe(true);
+  expect(danger.signalPlaying).toBe(true);
   await expect(page.locator('[data-hazard-active="rocks"]')).toBeVisible();
   await expect(page.locator('[data-hazard-active="rocks"]')).toContainText('Голова накрыта?');
 
@@ -286,6 +326,14 @@ test('сценарий 2: «С неба сыпятся камни» — отде
   expectNear(cues[2].at - cues[1].at, 3_000);
   expectNear(cues[3].at - cues[2].at, 3_000);
   expectNear(cues[4].at - cues[1].at, 8_000);
+
+  const signal = signalEvents(cleared.log);
+  expect(signal.starts).toHaveLength(1);
+  expect(signal.stops).toHaveLength(1);
+  expectNear(cues[0].at - signal.starts[0], 2_000);
+  expectNear(cues[4].at - signal.stops[0], 0, 120);
+  expect(cleared.snapshot.signalActive).toBe(false);
+  expect(cleared.signalPlaying).toBe(false);
 
   expect(errors).toEqual([]);
 });
@@ -312,6 +360,10 @@ test('пересечение: вторая опасность добавляет
   });
   expect(Math.round(initialEndsAt - initial.snapshot.hazards[0].activatedAt!)).toBe(8_000);
   expect(voiceCues(initial.log).map((cue) => cue.clip)).toEqual(['lava-warning', 'danger']);
+  expect(initial.snapshot.signalActive).toBe(true);
+  expect(initial.signalPlaying).toBe(true);
+  expect(signalEvents(initial.log).starts).toHaveLength(1);
+  expect(signalEvents(initial.log).stops).toHaveLength(0);
 
   await page.waitForFunction(
     () => {
@@ -325,6 +377,9 @@ test('пересечение: вторая опасность добавляет
   expect(pending.snapshot.status).toBe('danger');
   expect(pending.snapshot.endsAt).toBe(initialEndsAt);
   expect(pending.snapshot.nextReminderAt).toBeNull();
+  expect(pending.signalPlaying).toBe(true);
+  expect(signalEvents(pending.log).starts).toHaveLength(1);
+  expect(signalEvents(pending.log).stops).toHaveLength(0);
   expect(pending.snapshot.hazards).toEqual([
     { kind: 'lava', state: 'active', activatedAt: initial.snapshot.hazards[0].activatedAt, added: false },
     expect.objectContaining({ kind: 'rocks', state: 'warning', added: true }),
@@ -359,6 +414,10 @@ test('пересечение: вторая опасность добавляет
   expect(joined.snapshot.hazards.every((hazard) => hazard.state === 'active')).toBe(true);
   expect(joined.snapshot.endsAt!).toBeCloseTo(initialEndsAt + 8_000, 5);
   expect(joined.snapshot.lastAdded).toMatchObject({ kind: 'rocks', addedMs: 8_000 });
+  expect(joined.snapshot.signalActive).toBe(true);
+  expect(joined.signalPlaying).toBe(true);
+  expect(signalEvents(joined.log).starts).toHaveLength(1);
+  expect(signalEvents(joined.log).stops).toHaveLength(0);
 
   expect(normalizeText(await page.locator('#alertTitle').innerText())).toBe(
     'Две опасности сразу!',
@@ -413,6 +472,16 @@ test('пересечение: вторая опасность добавляет
   expectNear(cues[7].at - cues[3].at, 9_500);
   expectNear(cues[7].at - cleared.snapshot.lastCleared!.at, 0, 120);
 
+  const signal = signalEvents(cleared.log);
+  expect(signal.starts).toHaveLength(1);
+  expect(signal.stops).toHaveLength(1);
+  expectNear(cues[0].at - signal.starts[0], 2_000);
+  // Один сигнал не перезапускался и замолчал только в общий отбой.
+  expectNear(signal.stops[0] - cues[3].at, 9_500);
+  expectNear(cues[7].at - signal.stops[0], 0, 120);
+  expect(cleared.snapshot.signalActive).toBe(false);
+  expect(cleared.signalPlaying).toBe(false);
+
   expect(errors).toEqual([]);
 });
 
@@ -461,6 +530,10 @@ test('мобильная вёрстка, доступность тревожны
 
   const beforeStop = await readState(page);
   const cuesBeforeStop = voiceCues(beforeStop.log).length;
+  const signalsBeforeStop = signalEvents(beforeStop.log);
+  expect(beforeStop.signalPlaying).toBe(true);
+  expect(signalsBeforeStop.starts).toHaveLength(1);
+  expect(signalsBeforeStop.stops).toHaveLength(0);
   await page.locator('#headerStopButton').click();
   await waitForStatus(page, 'stopped');
   await expect(page.locator('#app')).toHaveAttribute('data-tone', 'safe');
@@ -469,19 +542,24 @@ test('мобильная вёрстка, доступность тревожны
   await expect(page.locator('#startButton')).toBeEnabled();
   const stopped = await readState(page);
   expect(stopped.snapshot.status).toBe('stopped');
+  expect(stopped.snapshot.signalActive).toBe(false);
   expect(stopped.voiceSpeaking).toBe(false);
+  expect(stopped.signalPlaying).toBe(false);
+  expect(signalEvents(stopped.log).stops).toHaveLength(1);
 
   // Ждём дольше, чем шли бы напоминания и отбой, если бы таймеры не снялись.
   await page.waitForTimeout(5_400);
   const later = await readState(page);
   expect(later.snapshot.status).toBe('stopped');
   expect(voiceCues(later.log).length).toBe(cuesBeforeStop);
+  expect(signalEvents(later.log).starts).toHaveLength(1);
+  expect(signalEvents(later.log).stops).toHaveLength(1);
   await expect(page.locator('#app')).toHaveAttribute('data-tone', 'safe');
 
   expect(errors).toEqual([]);
 });
 
-test('PWA: после первой загрузки приложение и реплики Алисы доступны без сети', async ({
+test('PWA: после первой загрузки приложение, реплики Алисы и сигнал доступны без сети', async ({
   page,
   context,
 }) => {

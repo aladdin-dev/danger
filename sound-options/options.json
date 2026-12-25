@@ -1,0 +1,175 @@
+{
+  "note": "Архив выбора. Выбран вариант 2 «Игрушечный зумер»; он встроен в игру.",
+  "targetAWeightedRmsDb": -20.5,
+  "signalPreviewSeconds": 10.0,
+  "options": [
+    {
+      "number": 1,
+      "id": "warm_chimes",
+      "nameRu": "Тёплые колокольчики",
+      "tagline": "Самый дружелюбный и «детский»",
+      "description": "Мягкие колокольчики-маримба чередуют две ноты E5–G5. Похоже на добрый будильник или музыкальную шкатулку: заметно, но не тревожно.",
+      "character": "музыкальный · тёплый · спокойный",
+      "signalFile": "signals/01_warm_chimes_signal.mp3",
+      "previewFile": "previews/01_warm_chimes_with_alisa.mp3",
+      "signalSeconds": 10.0,
+      "previewSeconds": 16.546,
+      "loopSeconds": 2.0,
+      "notesHz": [
+        659.25,
+        783.99,
+        659.25,
+        783.99
+      ],
+      "formula": "мягкие колокольчики/маримба, E5–G5, 2 удара в секунду",
+      "metrics": {
+        "aWeightedRmsDb": -20.5,
+        "rmsDb": -19.23,
+        "peakDb": -9.7,
+        "aWeightedRmsPreviewDb": -20.56,
+        "withAlisaPeakDb": -0.54
+      },
+      "mix": {
+        "seconds": 16.546,
+        "timeline": {
+          "signalStarts": 0.0,
+          "warningStarts": 2.0,
+          "dangerActiveStarts": 7.0,
+          "clearStarts": 13.0,
+          "signalStops": 13.0,
+          "dangerCuesAt": [
+            7.0,
+            10.0
+          ]
+        },
+        "duckDepthDb": 6.0,
+        "mixedPeakDb": -0.54
+      }
+    },
+    {
+      "number": 2,
+      "id": "toy_buzzer",
+      "nameRu": "Игрушечный зумер",
+      "tagline": "Бодрый «би-бип» из детской игрушки",
+      "description": "Мягкий двухтоновый зумер G4–D5 с чуть заметным «разгоном» в начале ноты, как у заводной игрушки. Слышно, что пора прятаться, но звук не злой и не резкий.",
+      "character": "игровой · бодрый · слегка механический",
+      "signalFile": "signals/02_toy_buzzer_signal.mp3",
+      "previewFile": "previews/02_toy_buzzer_with_alisa.mp3",
+      "signalSeconds": 10.0,
+      "previewSeconds": 16.546,
+      "loopSeconds": 1.6,
+      "notesHz": [
+        392.0,
+        587.33,
+        392.0,
+        587.33
+      ],
+      "formula": "игрушечный зумер, G4–D5, мягкий тембр с гармониками, 2,5 ноты в секунду",
+      "metrics": {
+        "aWeightedRmsDb": -20.5,
+        "rmsDb": -17.82,
+        "peakDb": -12.64,
+        "aWeightedRmsPreviewDb": -20.59,
+        "withAlisaPeakDb": -0.54
+      },
+      "mix": {
+        "seconds": 16.546,
+        "timeline": {
+          "signalStarts": 0.0,
+          "warningStarts": 2.0,
+          "dangerActiveStarts": 7.0,
+          "clearStarts": 13.0,
+          "signalStops": 13.0,
+          "dangerCuesAt": [
+            7.0,
+            10.0
+          ]
+        },
+        "duckDepthDb": 6.0,
+        "mixedPeakDb": -0.54
+      }
+    },
+    {
+      "number": 3,
+      "id": "space_radar",
+      "nameRu": "Космический радар",
+      "tagline": "Светлые «пинги» с эхом",
+      "description": "Два чистых сонарных сигнала C5–G5 с мягким затухающим эхом. Звучит как дружелюбный космический прибор: любопытно, а не страшно.",
+      "character": "воздушный · фантастический · спокойный",
+      "signalFile": "signals/03_space_radar_signal.mp3",
+      "previewFile": "previews/03_space_radar_with_alisa.mp3",
+      "signalSeconds": 10.0,
+      "previewSeconds": 16.546,
+      "loopSeconds": 2.4,
+      "notesHz": [
+        523.25,
+        783.99
+      ],
+      "formula": "два сонарных пинга C5–G5 с затухающим эхом, без резких атак",
+      "metrics": {
+        "aWeightedRmsDb": -20.5,
+        "rmsDb": -18.42,
+        "peakDb": -6.33,
+        "aWeightedRmsPreviewDb": -20.39,
+        "withAlisaPeakDb": -0.54
+      },
+      "mix": {
+        "seconds": 16.546,
+        "timeline": {
+          "signalStarts": 0.0,
+          "warningStarts": 2.0,
+          "dangerActiveStarts": 7.0,
+          "clearStarts": 13.0,
+          "signalStops": 13.0,
+          "dangerCuesAt": [
+            7.0,
+            10.0
+          ]
+        },
+        "duckDepthDb": 6.0,
+        "mixedPeakDb": -0.54
+      }
+    },
+    {
+      "number": 4,
+      "id": "smooth_buzzer",
+      "nameRu": "Плавный зумер «Волна»",
+      "tagline": "Непрерывное тёплое «у-уИ-у-уИ»",
+      "description": "Две низкие ноты C4–G4 плавно перетекают друг в друга без пауз. Мягкий, бархатный тембр и почти сирена, но в игрушечном регистре.",
+      "character": "непрерывный · тёплый · более настойчивый",
+      "signalFile": "signals/04_smooth_buzzer_signal.mp3",
+      "previewFile": "previews/04_smooth_buzzer_with_alisa.mp3",
+      "signalSeconds": 10.0,
+      "previewSeconds": 16.546,
+      "loopSeconds": 1.6,
+      "notesHz": [
+        260.0,
+        392.5
+      ],
+      "formula": "плавный непрерывный двухтоновый зумер C4–G4 с мягкими переходами",
+      "metrics": {
+        "aWeightedRmsDb": -20.5,
+        "rmsDb": -15.58,
+        "peakDb": -12.24,
+        "aWeightedRmsPreviewDb": -20.61,
+        "withAlisaPeakDb": -0.54
+      },
+      "mix": {
+        "seconds": 16.546,
+        "timeline": {
+          "signalStarts": 0.0,
+          "warningStarts": 2.0,
+          "dangerActiveStarts": 7.0,
+          "clearStarts": 13.0,
+          "signalStops": 13.0,
+          "dangerCuesAt": [
+            7.0,
+            10.0
+          ]
+        },
+        "duckDepthDb": 6.0,
+        "mixedPeakDb": -0.54
+      }
+    }
+  ]
+}
