@@ -1,0 +1,42 @@
+{
+  "voice": "Локальный пресет «alisa» (XTTS-v2); стилизация, не официальный голос Яндекса",
+  "format": "WAV, PCM 16-bit, mono, 24 кГц",
+  "clips": {
+    "lava-warning": {
+      "file": "lava-warning.wav",
+      "text": "Пол — это лава! Через пять, четыре, три, два, один.",
+      "durationSec": 4.945
+    },
+    "rocks-warning": {
+      "file": "rocks-warning.wav",
+      "text": "С неба сыпятся камни! Через пять, четыре, три, два, один.",
+      "durationSec": 5.282
+    },
+    "danger": {
+      "file": "danger.wav",
+      "text": "Опасность!",
+      "durationSec": 1.216
+    },
+    "clear-lava": {
+      "file": "clear-lava.wav",
+      "text": "Опасность миновала. Пол больше не лава.",
+      "durationSec": 3.366
+    },
+    "clear-rocks": {
+      "file": "clear-rocks.wav",
+      "text": "Опасность миновала.",
+      "durationSec": 1.702
+    },
+    "clear-both": {
+      "file": "clear-both.wav",
+      "text": "Опасность миновала. Пол больше не лава. Камни больше не падают.",
+      "durationSec": 5.105
+    }
+  },
+  "generation": {
+    "preset": "alisa",
+    "engine": "XTTS-v2",
+    "speed": 1.05,
+    "note": "Для фразы про камни использована разметка ударений при синтезе; в тексте манифеста — обычная орфография."
+  }
+}
